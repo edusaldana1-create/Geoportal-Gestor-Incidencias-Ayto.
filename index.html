@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Geoportal - Gestor Incidencias Ayto.</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+    <header class="header">
+        <div class="title-group">
+            <div class="logo-g">
+                <img src="https://usaqpofoznnqgltchsbr.supabase.co/storage/v1/object/public/Logo/Escut_de_Sant_Vicent_del_Raspeig.svg" 
+                     alt="Escudo Sant Vicent" 
+                     style="width: 48px; height: 48px; object-fit: contain; display: block;" />
+            </div>
+            <div class="text-group">
+                <div class="title-row">
+                    <h1>Gestor de Incidencias Municipal - Ayto. Sant Vicent del Raspeig</h1>
+                </div>
+                <div class="subtitle">Ayto. Sant Vicent del Raspeig</div>
+            </div>
+        </div>
+        <div class="header-info"></div>
+    </header>
+
+    <div class="app">
+        <button class="btn-show-panel" id="btnShowPanel" onclick="togglePanel()">
+            <span class="panel-icon">📋</span>
+            <span id="btnShowPanelText">Incidencias</span>
+            <span class="badge-count" id="btnShowPanelCount">0</span>
+        </button>
+
+        <div class="panel" id="panelIzquierdo">
+            <div class="panel-content">
+                <div class="panel-titulo">
+                    📋 Incidencias
+                    <button class="btn-toggle-panel" id="btnTogglePanel" onclick="togglePanel()">◀</button>
+                </div>
+
+                <div class="filtro-botones">
+                    <button class="btn-filtro btn-todas active" onclick="filtrarPorEstado('todas')">
+                        📊 Todas <span class="count" id="countTodas">0</span>
+                    </button>
+                    <button class="btn-filtro btn-pendiente" onclick="filtrarPorEstado('Pendiente')">
+                        ⏳ Pendientes <span class="count" id="countPendiente">0</span>
+                    </button>
+                    <button class="btn-filtro btn-proceso" onclick="filtrarPorEstado('En proceso')">
+                        🔄 En proceso <span class="count" id="countProceso">0</span>
+                    </button>
+                    <button class="btn-filtro btn-urgente" onclick="filtrarPorEstado('urgente')">
+                        🔴 Urgentes <span class="count" id="countUrgente">0</span>
+                    </button>
+                    <button class="btn-filtro btn-resuelto" onclick="filtrarPorEstado('Resuelto')">
+                        ✅ Resueltas <span class="count" id="countResuelto">0</span>
+                    </button>
+                </div>
+
+                <div class="filtros-extra">
+                    <select id="filtroCategoria" onchange="aplicarFiltros()">
+                        <option value="">Categoría</option>
+                    </select>
+                    <select id="filtroPrioridad" onchange="aplicarFiltros()">
+                        <option value="">Prioridad</option>
+                        <option value="Baja">Baja</option>
+                        <option value="Media">Media</option>
+                        <option value="Alta">Alta</option>
+                        <option value="Urgente">Urgente</option>
+                    </select>
+                    <select id="filtroTecnico" onchange="aplicarFiltros()">
+                        <option value="">Técnico</option>
+                    </select>
+                </div>
+
+                <div id="listaIncidencias" class="lista-incidencias">
+                    <div class="loading"><span class="spinner"></span> Cargando...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="map-container">
+            <div id="map"></div>
+
+            <div class="popup-fijo-container" id="popupFijo">
+                <div class="popup-header">
+                    <h4 id="popupTitulo">Incidencia</h4>
+                    <select class="popup-prioridad-select" id="popupPrioridadSelect" onchange="cambiarPrioridadPopupDesdeSelect()">
+                        <option value="Baja" class="prioridad-baja">Baja</option>
+                        <option value="Media" class="prioridad-media">Media</option>
+                        <option value="Alta" class="prioridad-alta">Alta</option>
+                        <option value="Urgente" class="prioridad-urgente">🔴 Urgente</option>
+                    </select>
+                    <button class="btn-cerrar-popup" onclick="cerrarPopupFijo()">✕</button>
+                </div>
+                <div class="popup-body" id="popupBody"></div>
+            </div>
+
+            <div class="map-controls-top-left">
+                <button class="zoom-btn" id="zoomInBtn" title="Acercar">+</button>
+                <button class="zoom-btn" id="zoomOutBtn" title="Alejar">−</button>
+            </div>
+
+            <div class="map-controls-right-vertical">
+                <button class="circle-btn btn-nueva-incidencia" id="btnAbrirForm" onclick="toggleFormulario()">✚</button>
+                <button class="circle-btn btn-geojson" onclick="cargarGeoJSON()" title="Cargar GeoJSON">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                </button>
+                <button class="circle-btn btn-capas" id="btnToggleLayer" onclick="toggleLayerSelector()" title="Cambiar capa del mapa">
+                    <svg viewBox="0 0 24 24">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                        <polyline points="2 12 12 17 22 12" />
+                        <polyline points="2 17 12 22 22 17" />
+                    </svg>
+                    <div class="layer-selector-dropdown" id="layerSelector">
+                        <div class="layer-option" onclick="cambiarCapa('osm')">
+                            <span class="check" id="check-osm">✓</span> OpenStreetMap
+                        </div>
+                        <div class="layer-option" onclick="cambiarCapa('satelite')">
+                            <span class="check" id="check-satelite">✓</span> Satélite
+                        </div>
+                        <div class="layer-option" onclick="cambiarCapa('simple')">
+                            <span class="check" id="check-simple">✓</span> Simple (gris)
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <div class="form-derecha" id="formDerecha">
+                <h3>
+                    ✏️ Nueva incidencia
+                    <button class="btn-cerrar-form" onclick="toggleFormulario()">✕</button>
+                </h3>
+
+                <div class="grid-2">
+                    <div class="campo">
+                        <label for="nuevoEstado">Estado <span class="obligatorio">*</span></label>
+                        <select id="nuevoEstado">
+                            <option value="Sin asignar">Sin asignar</option>
+                            <option value="Pendiente" selected>Pendiente</option>
+                            <option value="En proceso">En proceso</option>
+                            <option value="Resuelto">Resuelto</option>
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="nuevoPrioridad">Prioridad <span class="obligatorio">*</span></label>
+                        <select id="nuevoPrioridad">
+                            <option value="Baja">Baja</option>
+                            <option value="Media" selected>Media</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Urgente">Urgente</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="campo">
+                        <label for="nuevoCategoria">Categoría <span class="obligatorio">*</span></label>
+                        <select id="nuevoCategoria" onchange="cargarSubcategoriasForm()">
+                            <option value="">Seleccionar</option>
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="nuevoSubcategoria">Subcategoría <span class="obligatorio">*</span></label>
+                        <select id="nuevoSubcategoria">
+                            <option value="">Seleccionar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="campo">
+                    <label for="nuevoTitulo">Título <span class="obligatorio">*</span></label>
+                    <input type="text" id="nuevoTitulo" placeholder="Ej: Bache en calle Mayor" />
+                </div>
+
+                <div class="campo">
+                    <label for="nuevoDescripcion">Descripción <span class="opcional">(opcional)</span></label>
+                    <textarea id="nuevoDescripcion" placeholder="Descripción detallada..."></textarea>
+                </div>
+
+                <div class="campo">
+                    <label for="nuevoTecnico">Técnico asignado <span class="opcional">(opcional)</span></label>
+                    <select id="nuevoTecnico" onchange="actualizarDatosTecnicoForm()">
+                        <option value="">Seleccionar</option>
+                    </select>
+                </div>
+
+                <div class="grid-2">
+                    <div class="campo">
+                        <label>Email técnico</label>
+                        <div class="campo-tecnico-email" id="tecnicoEmailDisplay">📧 <span>--</span></div>
+                    </div>
+                    <div class="campo">
+                        <label>Teléfono técnico</label>
+                        <div class="campo-tecnico-telefono" id="tecnicoTelefonoDisplay">📞 <span>--</span></div>
+                    </div>
+                </div>
+
+                <div class="campo">
+                    <label for="nuevoObservaciones">Observaciones <span class="opcional">(opcional)</span></label>
+                    <textarea id="nuevoObservaciones" placeholder="Notas adicionales..."></textarea>
+                </div>
+
+                <div class="campo campo-foto">
+                    <label for="nuevoFoto">Foto <span class="opcional">(opcional)</span></label>
+                    <div class="zona-subida" onclick="document.getElementById('inputFoto').click()">
+                        <span class="icono-foto">🖼️</span>
+                        <span class="texto-principal" id="fotoLabelPrincipal">Haz clic para subir imagen</span>
+                        <span class="texto-secundario" id="fotoLabelSecundario">PNG, JPG, JPEG, GIF, WEBP, BMP, SVG</span>
+                        <span class="nombre-archivo" id="nombreArchivo"></span>
+                    </div>
+                    <input type="file" id="inputFoto" accept="image/*" onchange="previsualizarFoto(this)" />
+                    <div class="preview-container" id="previewContainer">
+                        <img id="fotoPreview" src="" alt="Vista previa" />
+                        <button class="btn-remover-foto" onclick="removerFoto()">✕</button>
+                    </div>
+                </div>
+
+                <hr class="separador" />
+
+                <div class="campo">
+                    <label for="btnSeleccionarMapa">Poner ubicación <span class="obligatorio">*</span></label>
+                    <div class="btn-seleccionar-mapa-wrapper">
+                        <button class="btn-seleccionar-mapa" id="btnSeleccionarMapa" onclick="activarSeleccionPunto()">
+                            Seleccionar en el mapa
+                        </button>
+                    </div>
+                </div>
+
+                <div class="btn-acciones">
+                    <button class="btn-cerrar-formulario" onclick="toggleFormulario()">Cerrar formulario</button>
+                    <button class="btn-crear" id="btnCrearIncidencia" onclick="crearNuevaIncidencia()">
+                        Crear Incidencia
+                    </button>
+                </div>
+                
+                <div class="mensaje" id="mensajeForm"></div>
+            </div>
+
+            <div class="legend">
+                <strong>Leyenda</strong>
+                <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> Pendiente</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span> En proceso</div>
+                <div class="legend-item"><span class="legend-dot" style="background:#22c55e;"></span> Resuelto</div>
+                <div class="legend-item"><span class="legend-dot-urgente" style="background:#ef4444;"></span> Urgente</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalDetalle">
+        <div class="modal">
+            <button class="close-btn" onclick="cerrarModal()">✕</button>
+            <h2 id="modalTitulo">Incidencia</h2>
+            <div id="modalContenido"></div>
+        </div>
+    </div>
+
+    <div class="modal-imagen-overlay" id="modalImagen" onclick="cerrarModalImagen(event)">
+        <div class="modal-imagen-contenedor">
+            <button class="btn-cerrar-imagen" onclick="cerrarModalImagen(event)">✕</button>
+            <img id="imagenAmpliada" src="" alt="Imagen ampliada" />
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
