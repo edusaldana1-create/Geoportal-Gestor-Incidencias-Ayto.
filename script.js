@@ -1,6 +1,6 @@
 // script.js
-const SUPABASE_URL = 'https://usaqpofoznnqgltchsbr.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzYXFwb2Zvem5ucWdsdGNoc2JyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNTgyMzcsImV4cCI6MjA5ODczNDIzN30.WNXQk_fhygHodgA-JIKkHib5xpkxKEvegqrxLp3zmpY';
+const SUPABASE_URL = 'https://ftenslelywsdimptcotm.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0ZW5zbGVseXdzZGltcHRjb3RtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4MTA4NjksImV4cCI6MjA5ODM4Njg2OX0.Xw_wa52o_xtK8r-_4Y5q6ZCZuTZMD173qvmWT7bSMzw';
 
 const CATEGORIAS_EJEMPLO = [
     { id: 1, nombre: 'Baches y Asfalto', icono: '🕳️' },
